@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Sender:
+    Type: String
+    Default: hello@harpoon-studios.com
+Resources:
+  Subscribers:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: live
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 3
+        ThrottlingRateLimit: 1
+      CorsConfiguration:
+        AllowOrigins: ['https://harpoon-studios.com', 'http://127.0.0.1:8000']
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+  Signup:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.13
+      Handler: signup.handler
+      CodeUri: .
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE: !Ref Subscribers
+          SENDER: !Ref Sender
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+              Resource: !GetAtt Subscribers.Arn
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/harpoon-studios.com'
+              Condition:
+                StringEquals: {'ses:FromAddress': !Ref Sender}
+      Events:
+        Join:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /subscribe, Method: POST}
+        Links:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: '/{action}', Method: ANY}
+Outputs:
+  Endpoint:
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/live'

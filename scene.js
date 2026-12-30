@@ -1,8 +1,10 @@
+import { createDialogue } from './dialogue.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { gerstnerCalls } from './waves.js'
 
 const scene = new THREE.Scene()
+scene.background = new THREE.Color().setRGB(.006, .085, .121)
 const camera = new THREE.PerspectiveCamera(36, 1, .1, 170)
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.appendChild(renderer.domElement)
@@ -22,7 +24,16 @@ sun.shadow.normalBias = .035
 sun.shadow.bias = -.0004
 scene.add(sky, sun)
 
+// Keep the original wave resolution near shore and stretch the outer grid.
 const waterGeometry = new THREE.PlaneGeometry(48, 48, 360, 360)
+const positions = waterGeometry.attributes.position
+function extendOcean(value) {
+  const excess = Math.max(0, Math.abs(value) - 18)
+  return value + Math.sign(value) * excess ** 3 * .55
+}
+for (let i = 0; i < positions.count; i++) {
+  positions.setXY(i, extendOcean(positions.getX(i)), extendOcean(positions.getY(i)))
+}
 waterGeometry.rotateX(-Math.PI / 2)
 // Directional Gerstner displacement, NVIDIA GPU Gems chapter 1, equation 9.
 const waterMaterial = new THREE.ShaderMaterial({
@@ -110,6 +121,8 @@ const waterMaterial = new THREE.ShaderMaterial({
       }
       float foam = clamp(wash*.86 + incoming*.42, 0., 1.);
       color = mix(color, vec3(.76,.96,.84), foam);
+      float haze = smoothstep(35., 125., length(cameraPosition - vWorld));
+      color = mix(color, vec3(.006, .085, .121), haze);
       gl_FragColor = vec4(color, 1.);
       #include <colorspace_fragment>
     }
@@ -117,12 +130,14 @@ const waterMaterial = new THREE.ShaderMaterial({
 })
 scene.add(new THREE.Mesh(waterGeometry, waterMaterial))
 
+const overview = new THREE.Vector3()
+const target = new THREE.Vector3(0, 1, 0)
 function resize() {
   camera.aspect = innerWidth / innerHeight
   const distance = Math.max(1, .87 / camera.aspect)
-  camera.position.set(7, 13, 17).multiplyScalar(distance)
-  camera.position.y += 1
-  camera.lookAt(0, 1, 0)
+  overview.set(7, 8, 17).multiplyScalar(distance)
+  overview.y += 1
+  camera.lookAt(target)
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
 }
@@ -136,7 +151,43 @@ island.traverse(mesh => {
   mesh.material.side = THREE.DoubleSide
 })
 scene.add(island)
+const { scene: pescha } = await new GLTFLoader().loadAsync('./pescha.glb')
+pescha.position.set(1.25, .87, 5.25)
+pescha.rotation.y = .45
+pescha.traverse(mesh => {
+  if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true
+})
+scene.add(pescha)
+const arm = pescha.getObjectByName('Wave')
+
+const face = pescha.position.clone().add(new THREE.Vector3(0, 1.56, 0))
+const closeup = face.clone().add(new THREE.Vector3(1.45, .32, 3))
+const projected = new THREE.Vector3()
+let talking = false
+let zoom = 0
+let lastFrame = 0
+const talk = createDialogue(open => { talking = open })
+
 renderer.setAnimationLoop(time => {
+  const step = Math.min(1, (time - lastFrame) / 650)
+  lastFrame = time
+  zoom = THREE.MathUtils.clamp(zoom + (talking ? step : -step), 0, 1)
+  const blend = THREE.MathUtils.smoothstep(zoom, 0, 1)
+  camera.position.lerpVectors(overview, closeup, blend)
+  camera.lookAt(projected.lerpVectors(target, face, blend))
+  const stacked = innerWidth <= 720 || camera.aspect <= 1
+  camera.setViewOffset(innerWidth, innerHeight, blend * innerWidth * (stacked ? 0 : .22),
+    blend * innerHeight * (stacked ? .29 : 0), innerWidth, innerHeight)
+  camera.updateMatrixWorld()
+  if (!talking) {
+    projected.copy(face).project(camera)
+    const size = Math.max(48, innerHeight * 1.2 / camera.position.distanceTo(face))
+    talk.style.left = (projected.x + 1) * innerWidth / 2 + 'px'
+    talk.style.top = (1 - projected.y) * innerHeight / 2 + size * .3 + 'px'
+    talk.style.width = size + 'px'
+    talk.style.height = size * 1.65 + 'px'
+  }
+  arm.rotation.z = .87 + .32 * Math.sin(time * .006)
   waterMaterial.uniforms.uTime.value = time / 1000
   renderer.render(scene, camera)
 })

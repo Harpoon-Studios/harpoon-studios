@@ -1,0 +1,7 @@
+[
+  {
+    "source": "/api/subscribe",
+    "target": "https://ey9cqgd4f3.execute-api.us-east-2.amazonaws.com/live/subscribe",
+    "status": "200"
+  }
+]

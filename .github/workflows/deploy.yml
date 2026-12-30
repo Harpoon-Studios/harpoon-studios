@@ -1,0 +1,24 @@
+name: Deploy Harpoon
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: harpoon-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::290450269996:role/HarpoonGitHubDeploy
+          aws-region: us-east-2
+          allowed-account-ids: '290450269996'
+      - name: Validate and deploy
+        run: python3 aws/deploy.py

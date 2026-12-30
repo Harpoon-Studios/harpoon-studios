@@ -1,0 +1,11 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - mkdir -p dist
+        - cp index.html dialogue.js scene.js waves.js island.glb pescha.glb dist/
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'

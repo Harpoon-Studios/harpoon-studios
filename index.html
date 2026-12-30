@@ -6,9 +6,44 @@
 <style>
   body { margin: 0; background: #123f50; overflow: hidden }
   canvas { display: block }
+  #talk { position: fixed; transform: translate(-50%, -50%); background: transparent; border: none; cursor: pointer; border-radius: 40% }
+  #talk:is(:hover,:focus-visible) { outline: 2px solid #fff5cb; box-shadow: 0 0 20px #ffd87588 }
+  #conversation { position: fixed; bottom: 5%; right: 5%; width: min(420px, 42vw); padding: 22px; box-sizing: border-box; background: #092b33f5; color: #fff4d6; border-top: 3px solid #f5bd60; font: 16px/1.4 system-ui; box-shadow: 0 12px 40px #00232b55; max-height: 90dvh; overflow: auto }
+  strong { color: #f5bd60; font-size: 14px; letter-spacing: .18em; text-transform: uppercase }
+  p { margin: 8px 0 16px }
+  form input, form button { font: inherit; padding: 8px; margin: 8px 0; box-sizing: border-box }
+  form input { width: 100% }
+  form button { background: #f5bd60; color: #092b33; border: none; cursor: pointer }
+  output { display: block }
+  ol { padding: 0; margin: 0; list-style: none; counter-reset: response }
+  li button { background: transparent; color: inherit; width: 100%; text-align: left; font: inherit; padding: 9px; border: 0; border-top: 1px solid #ffffff22; cursor: pointer }
+  li button::before { counter-increment: response; content: counter(response) "  "; color: #f5bd60; margin-right: 12px }
+  li button.asked { color: #a9cbcb }
+  li button:is(:hover,:focus-visible) { background: #f5bd60; color: #092b33; outline: none }
+  li button:is(:hover,:focus-visible)::before { color: inherit }
+  @media (max-width: 720px), (orientation: portrait) {
+    #conversation { bottom: 0; right: 0; width: 100%; padding: 12px 18px; font-size: 15px; max-height: 58dvh }
+    li button { padding: 7px }
+    p { margin: 4px 0 8px }
+  }
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"}}
 </script>
 <script type="module" src="./scene.js"></script>
+<body>
+<button id="talk" aria-label="Talk to Pescha"></button>
+<section id="conversation" role="dialog" aria-label="Conversation with Pescha" hidden>
+  <strong>Pescha</strong>
+  <p aria-live="polite"></p>
+  <form hidden>
+    <label>Email me Harpoon Studios game news and playtest invitations.
+      <input name="email" type="email" autocomplete="email" maxlength="254" required>
+    </label>
+    <button type="submit">Sign me up</button>
+    <output aria-live="polite"></output>
+  </form>
+  <ol></ol>
+</section>
+</body>
 </html>
