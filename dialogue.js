@@ -6,6 +6,7 @@ const topics = [
   ['What is Harpoon Studios?', 'We’re a little game studio. The crew makes games and I keep watch for visitors. You’re the first one I’ve spotted today!'],
   ['What games are you working on?', 'Have you seen Tomeagotchi or Deadhand? Those are two projects in the crew’s workshop. I’ll let them tell you when they’re ready to show more.'],
   ['Can I join a mailing list?', 'I’d love to send you a postcard from the pier! Enter your email and I’ll send you a confirmation link.'],
+  ['Let’s play THUMBS', null, 'https://thumbs.harpoon-studios.com/'],
 ]
 
 export function createDialogue(onChange) {
@@ -50,11 +51,12 @@ export function createDialogue(onChange) {
     onChange(false)
   }
 
-  for (const [question, reply] of [...topics, ['Goodbye.']]) {
+  for (const [question, reply, destination] of [...topics, ['Goodbye.']]) {
     const item = document.createElement('li')
     const button = document.createElement('button')
     button.textContent = question
     button.onclick = () => {
+      if (destination) return location.assign(destination)
       if (!reply) return close()
       visited.add(question)
       button.classList.add('asked')
@@ -86,8 +88,9 @@ export function createDialogue(onChange) {
       const step = event.key === 'ArrowUp' || event.shiftKey ? -1 : 1
       buttons[(index + step + buttons.length) % buttons.length].focus()
     }
-    if (/^[1-5]$/.test(event.key)) {
+    if (/^[1-9]$/.test(event.key)) {
       const button = choices.querySelectorAll('button')[Number(event.key) - 1]
+      if (!button) return
       button.focus()
       button.click()
     }
