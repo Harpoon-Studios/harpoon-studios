@@ -1,5 +1,5 @@
 // Amplify proxies this path to the signup API. Local previews stay offline.
-const endpoint = location.hostname.endsWith('.amplifyapp.com') || location.hostname === 'harpoon-studios.com'
+const endpoint = location.hostname.endsWith('.amplifyapp.com') || ['harpoon-studios.com', 'www.harpoon-studios.com'].includes(location.hostname)
   ? '/api' : ''
 const topics = [
   ['Who are you?', 'I’m Pescha! I’m a fish, and this suit lets me come ashore to meet people like you. The boots took some getting used to.'],
