@@ -48,8 +48,8 @@ def subscribe(email, now):
                        Content={'Simple': {'Subject': {'Data': 'Confirm your Harpoon Studios signup'},
                                           'Body': {'Text': {'Data': f'{notice}\nConfirm within 24 hours:\n{url}/confirm?id={key["id"]}&token={token}\nIf you did not request this, ignore this email.'}}}})
     except ClientError:
-        table.delete_item(Key=key, ConditionExpression='token = :token AND #s = :pending',
-                          ExpressionAttributeNames={'#s': 'state'},
+        table.delete_item(Key=key, ConditionExpression='#token = :token AND #s = :pending',
+                          ExpressionAttributeNames={'#s': 'state', '#token': 'token'},
                           ExpressionAttributeValues={':token': digest(token), ':pending': 'pending'})
         return response('Please try again later.', 503)
     return response('Check your inbox for a confirmation link if needed.')
@@ -87,9 +87,11 @@ def handler(event, context):
         label = 'Confirm signup' if action == 'confirm' else 'Unsubscribe'
         return response(f'<form method="post"><input type="hidden" name="id" value="{identifier}"><input type="hidden" name="token" value="{token}"><button>{label}</button></form>')
     values = {':token': digest(token), ':now': now}
+    names = {'#s': 'state'}
     if action == 'confirm':
-        condition = 'token = :token AND #s = :old AND expires > :now'
-        update = 'SET #s = :new, confirmed = :now, optout = :optout REMOVE expires, token'
+        names['#token'] = 'token'
+        condition = '#token = :token AND #s = :old AND expires > :now'
+        update = 'SET #s = :new, confirmed = :now, optout = :optout REMOVE expires, #token'
         values.update({':old': 'pending', ':new': 'active', ':optout': secrets.token_urlsafe(32)})
     else:
         condition = 'optout = :token AND #s = :old'
@@ -98,7 +100,7 @@ def handler(event, context):
         values.update({':old': 'active', ':new': 'unsubscribed', ':expiry': now + 86400})
     try:
         table.update_item(Key={'id': identifier}, ConditionExpression=condition, UpdateExpression=update,
-                          ExpressionAttributeNames={'#s': 'state'}, ExpressionAttributeValues=values)
+                          ExpressionAttributeNames=names, ExpressionAttributeValues=values)
     except table.meta.client.exceptions.ConditionalCheckFailedException:
         return response('This link has expired or already been used.', 409)
     return response('Welcome aboard!' if action == 'confirm' else 'You have unsubscribed.')
