@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import os
@@ -63,6 +64,11 @@ def handler(event, context):
     body = event.get('body') or ''
     if len(body) > 2048:
         return response('Invalid request.', 400)
+    if event.get('isBase64Encoded'):
+        try:
+            body = base64.b64decode(body, validate=True).decode('utf-8')
+        except ValueError:
+            return response('Invalid request.', 400)
     if action == 'subscribe' and method == 'POST':
         try:
             email = json.loads(body)['email'].strip()
