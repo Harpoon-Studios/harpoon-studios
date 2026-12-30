@@ -124,7 +124,8 @@ box('f8d698',(.78,-1.08,2.43),(.94,.12,.11))
 pole('ffbf44',1.02,-1.11,1.54,1.64,.055)
 for x,y,side in [(1.93,-1.04,False),(2.64,.1,True)]:
     def trim(color,u,z,w,h):
-        box(color,(x if side else x+u,y+u if side else y,z),(.1,w,h) if side else (w,.1,h))
+        offset = {'174052':.012,'f7dfb5':.024 if w<.92 else 0}.get(color,.01)
+        box(color,(x+offset if side else x+u,y+u if side else y-offset,z),(.1,w,h) if side else (w,.1,h))
     trim('f7dfb5',0,1.85,.92,.83)
     trim('174052',0,1.85,.75,.66)
     trim('f7dfb5',0,1.85,.05,.68)
