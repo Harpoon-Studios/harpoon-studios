@@ -155,10 +155,11 @@ const { scene: pescha } = await new GLTFLoader().loadAsync('./pescha.glb')
 pescha.position.set(1.25, .87, 5.25)
 pescha.rotation.y = .45
 pescha.traverse(mesh => {
-  if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true
+  if (mesh.isMesh && !mesh.material.transparent) mesh.castShadow = mesh.receiveShadow = true
 })
 scene.add(pescha)
-const arm = pescha.getObjectByName('Wave')
+const waveEnabled = false
+const arm = waveEnabled ? pescha.getObjectByName('Wave') : null
 
 const face = pescha.position.clone().add(new THREE.Vector3(0, 1.56, 0))
 const closeup = face.clone().add(new THREE.Vector3(1.45, .32, 3))
@@ -187,7 +188,7 @@ renderer.setAnimationLoop(time => {
     talk.style.width = size + 'px'
     talk.style.height = size * 1.65 + 'px'
   }
-  arm.rotation.z = .87 + .32 * Math.sin(time * .006)
+  if (arm) arm.rotation.z = .87 + .32 * Math.sin(time * .006)
   waterMaterial.uniforms.uTime.value = time / 1000
   renderer.render(scene, camera)
 })
